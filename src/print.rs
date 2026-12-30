@@ -88,7 +88,7 @@ impl<W: Write> Printer<'_, W> {
         for entry in entries {
             let user = users.get(entry.meta.uid);
             let group = groups.get(entry.meta.gid);
-            self.out.write_all(&mode(entry))?;
+            self.mode(entry)?;
             self.out.write_all(b" ")?;
             self.out.write_all(&user)?;
             self.pad(user_max - user.len() + 1)?;
@@ -235,6 +235,30 @@ impl<W: Write> Printer<'_, W> {
         self.out.write_all(b"\x1b]8;;\x1b\\")
     }
 
+    fn mode(
+        &mut self,
+        entry: &Entry<'_>,
+    ) -> io::Result<()> {
+        let text = mode(entry);
+        if !self.options.color {
+            return self.out.write_all(&text);
+        }
+        let [kind, rights @ ..] = text;
+        self.color(mode_color(kind))?;
+        self.out.write_all(&[kind])?;
+        self.color(style::RESET)?;
+        let mut last = "";
+        for letter in rights {
+            let color = mode_color(letter);
+            if color != last {
+                self.color(color)?;
+                last = color;
+            }
+            self.out.write_all(&[letter])?;
+        }
+        self.color(style::RESET)
+    }
+
     fn size(
         &mut self,
         size: &Size,
@@ -363,6 +387,17 @@ fn mode(entry: &Entry<'_>) -> [u8; 10] {
         }
     }
     text
+}
+
+fn mode_color(letter: u8) -> &'static str {
+    match letter {
+        b'd' => style::DIRECTORY,
+        b'l' => style::SYMLINK,
+        b'r' | b'b' | b'c' | b'p' => style::YELLOW,
+        b'w' => style::RED,
+        b'x' => style::GREEN,
+        _ => style::GRAY,
+    }
 }
 
 struct Size {

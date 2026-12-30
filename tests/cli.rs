@@ -170,3 +170,25 @@ fn local_time_follows_the_zone() {
     let want = format!("{:>2}:{:02} d", minutes / 60, minutes % 60);
     assert!(dates[3].ends_with(&want), "{} is not {want}", dates[3]);
 }
+
+#[test]
+fn mode_letters_are_colored_only_when_asked() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = Dir::new("mode");
+    fs::create_dir(dir.0.join("d")).expect("directory");
+    fs::write(dir.0.join("f"), "").expect("file");
+    for (name, mode) in [("d", 0o755), ("f", 0o640)] {
+        let mode = fs::Permissions::from_mode(mode);
+        fs::set_permissions(dir.0.join(name), mode).expect("mode");
+    }
+    let plain = text(&dir.0, &["-l", "--color=never"]);
+    assert!(plain.starts_with("drwxr-xr-x "), "{plain}");
+    assert!(!plain.contains('\x1b'), "{plain}");
+    let colored = text(&dir.0, &["-l", "--color=always"]);
+    let (r, w, x, no) = ("\x1b[33mr", "\x1b[31mw", "\x1b[32mx", "\x1b[90m-");
+    let directory = format!("\x1b[1m\x1b[34md\x1b[m{r}{w}{x}{r}{no}{x}{r}{no}{x}\x1b[m ");
+    let file = format!("{no}\x1b[m{r}{w}{no}{r}{no}----\x1b[m ");
+    assert!(colored.contains(&directory), "{colored:?}");
+    assert!(colored.contains(&file), "{colored:?}");
+}
