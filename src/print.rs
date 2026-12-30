@@ -71,6 +71,7 @@ impl<W: Write> Printer<'_, W> {
         accounts: [&[u8]; 2],
     ) -> io::Result<()> {
         let [users, groups] = accounts.map(Names::parse);
+        let (my_user, my_group) = unsafe { (libc::geteuid(), libc::getegid()) };
         let mut clock = Clock::new();
         let mut digits = itoa::Buffer::new();
         let year_ago = now() - YEAR_SECONDS;
@@ -90,9 +91,9 @@ impl<W: Write> Printer<'_, W> {
             let group = groups.get(entry.meta.gid);
             self.mode(entry)?;
             self.out.write_all(b" ")?;
-            self.out.write_all(&user)?;
+            self.owner(&user, entry.meta.uid, my_user)?;
             self.pad(user_max - user.len() + 1)?;
-            self.out.write_all(&group)?;
+            self.owner(&group, entry.meta.gid, my_group)?;
             self.pad(group_max - group.len() + 1)?;
             let unit = match Size::of(entry) {
                 Some(size) => {
@@ -259,6 +260,17 @@ impl<W: Write> Printer<'_, W> {
         self.color(style::RESET)
     }
 
+    fn owner(
+        &mut self,
+        name: &[u8],
+        id: u32,
+        mine: u32,
+    ) -> io::Result<()> {
+        self.color(owner_color(id, mine))?;
+        self.out.write_all(name)?;
+        self.color(style::RESET)
+    }
+
     fn size(
         &mut self,
         size: &Size,
@@ -400,6 +412,19 @@ fn mode_color(letter: u8) -> &'static str {
     }
 }
 
+fn owner_color(
+    id: u32,
+    mine: u32,
+) -> &'static str {
+    if id == 0 {
+        style::RED
+    } else if id == mine {
+        style::CYAN
+    } else {
+        style::YELLOW
+    }
+}
+
 struct Size {
     whole: u64,
     tenth: Option<u8>,
@@ -493,6 +518,14 @@ mod tests {
             assert_eq!(size.width(&mut itoa::Buffer::new()), number.len());
             assert_eq!((number.as_str(), size.unit), want, "{bytes}");
         }
+    }
+
+    #[test]
+    fn root_is_red_even_for_root() {
+        assert_eq!(owner_color(0, 1000), style::RED);
+        assert_eq!(owner_color(0, 0), style::RED);
+        assert_eq!(owner_color(1000, 1000), style::CYAN);
+        assert_eq!(owner_color(1001, 1000), style::YELLOW);
     }
 
     #[test]
