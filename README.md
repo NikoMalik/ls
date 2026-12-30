@@ -37,6 +37,41 @@ lsr [options] [path...]
 
 all options are in `lsr --help`
 
+## Benchmarks
+
+median time in ms from [hyperfine](https://github.com/sharkdp/hyperfine),less is better,files are in the page cache,output goes to `/dev/null`
+
+`-la`
+
+| | 10 files | 1000 files | 10000 files | syscalls on 1000 files |
+|---|---|---|---|---|
+| **lsr** | **0.36** | **1.80** | **13.8** | **90** |
+| busybox 1.37.0 | 0.58 | 3.78 | 32.9 | 2107 |
+| GNU coreutils 9.12 | 0.82 | 3.65 | 28.8 | 2176 |
+| toybox 0.8.15 | 0.73 | 8.27 | 75.8 | 8295 |
+| uutils (rust coreutils) 0.12.0 | 2.22 | 5.40 | 35.8 | 3294 |
+| eza 0.23.5 | 2.71 | 6.88 | 41.1 | 5186 |
+| lsd 1.2.0 | 2.31 | 13.4 | 110 | 5327 |
+
+`-1`
+
+| | 10 files | 1000 files | 10000 files | syscalls on 1000 files |
+|---|---|---|---|---|
+| **lsr** | **0.26** | **0.54** | **3.14** | **50** |
+| busybox 1.37.0 | 0.52 | 1.71 | 13.7 | 1070 |
+| GNU coreutils 9.12 | 0.68 | 1.28 | 5.29 | 109 |
+| toybox 0.8.15 | 0.56 | 1.83 | 14.5 | 1219 |
+| uutils (rust coreutils) 0.12.0 | 1.39 | 2.32 | 9.81 | 128 |
+| eza 0.23.5 | 1.93 | 4.58 | 26.0 | 2265 |
+| lsd 1.2.0 | 2.22 | 8.99 | 69.4 | 5271 |
+
+to check it yourself
+
+```fish
+mkdir /tmp/b; and touch /tmp/b/file(seq 1000)
+hyperfine -N 'lsr -la /tmp/b' 'ls -la /tmp/b' 'eza -la /tmp/b' 'lsd -la /tmp/b'
+```
+
 ## License
 
 Apache-2.0
