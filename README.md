@@ -65,6 +65,20 @@ median time in ms from [hyperfine](https://github.com/sharkdp/hyperfine),less is
 | eza 0.23.5 | 1.93 | 4.58 | 26.0 | 2265 |
 | lsd 1.2.0 | 2.22 | 8.99 | 69.4 | 5271 |
 
+size and peak memory (RSS) in MiB
+
+| | binary | shared libs it loads | `-la`,10 files | `-la`,1000 files | `-la`,10000 files |
+|---|---|---|---|---|---|
+| **lsr** | 1.20 | **0** | **1.2** | **1.7** | **2.6** |
+| busybox 1.37.0 * | 1.18 | 4.2 | 3.5 | 3.7 | 5.4 |
+| GNU coreutils 9.12 * | 1.63 | 3.7 | 4.7 | 5.1 | 7.1 |
+| toybox 0.8.15 * | **0.47** | 4.3 | 4.0 | 4.2 | 6.3 |
+| uutils (rust coreutils) 0.12.0 * | 13.6 | 4.3 | 10.4 | 10.7 | 14.9 |
+| eza 0.23.5 | 2.12 | 16.0 | 8.8 | 10.1 | 26.9 |
+| lsd 1.2.0 | 3.15 | 14.7 | 7.9 | 8.6 | 18.2 |
+
+\* one binary with many tools inside,not only `ls`
+
 to check it yourself
 
 ```fish
